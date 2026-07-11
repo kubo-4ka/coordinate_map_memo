@@ -11,7 +11,7 @@ https://kubo-4ka.github.io/coordinate_map_memo/
 
 ## about
 
-https://qiita.com/kubo4ka/
+https://qiita.com/kubo4ka/items/2c3f95b11d7cd4905b2c
 
 ## 主な機能
 
