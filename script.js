@@ -251,7 +251,7 @@
   function deleteCurrentWorld() {
     if (
       !confirm(
-        `ワールドID ${state.id} を削除します。\n\nこの操作は元に戻せません。よろしいですか？`
+        `ワールドメモID ${state.id} を削除します。\n\nこの操作は元に戻せません。よろしいですか？`
       )
     )
       return;
@@ -354,7 +354,7 @@
   function deleteAllData() {
     if (
       !confirm(
-        "すべてのワールドと座標を削除します。\n\nこの操作は元に戻せません。よろしいですか？"
+        "すべてのワールドメモと座標を削除します。\n\nこの操作は元に戻せません。よろしいですか？"
       )
     )
       return;
@@ -371,8 +371,8 @@
   function exportCsv() {
     const rows = [
       [
-        "world_id",
-        "world_name",
+        "world_memo_id",
+        "world_memo_name",
         "seed",
         "dimension",
         "name",
@@ -414,7 +414,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${APP_NAME}_${timestamp()}_worldid${state.id}.csv`;
+    a.download = `${APP_NAME}_${timestamp()}_worldmemoid${state.id}.csv`;
     document.body.appendChild(a);
     a.click();
     a.remove();
