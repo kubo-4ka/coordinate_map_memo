@@ -108,8 +108,8 @@ main
 | ID | 用途 |
 | --- | --- |
 | `worldSelect` | ワールド切替 |
-| `newWorldBtn` | 新規ワールド作成 |
-| `deleteWorldBtn` | 現在ワールド削除 |
+| `newWorldBtn` | 新規ワールドメモ作成 |
+| `deleteWorldBtn` | 現在ワールドメモ削除 |
 | `worldName` | ワールド名 |
 | `seedValue` | シード値 |
 | `dimensionSelect` | ディメンジョン選択 |
@@ -290,9 +290,9 @@ let view = {
 
 アプリ全体の保存対象です。
 
-- 全ワールド
-- 次に採番するワールドID
-- 現在選択中のワールドID
+- 全ワールドメモ
+- 次に採番するワールドメモID
+- 現在選択中のワールドメモID
 - テーマ
 
 LocalStorageへ保存されるのは、この `store` です。
@@ -370,9 +370,9 @@ const STORAGE_KEY = 'minecraft-coordinate-map-memo-v2';
 
 反対に、既存データを引き継ぐ場合は、キーを変えずに `normalizeStore()` で不足項目を補完する方法が基本です。
 
-## 8.2 ワールドIDと座標IDの違い
+## 8.2 ワールドメモIDと座標IDの違い
 
-ワールドIDは利用者が確認できる連番です。
+ワールドメモIDは利用者が確認できる連番です。
 
 ```javascript
 nextWorldId: 2
@@ -479,14 +479,14 @@ LocalStorageのJSONは、直接そのまま信用せず `normalizeStore()` を�
 主な目的は次のとおりです。
 
 - `worlds` が配列であることを確認
-- ワールドIDを数値へ変換
+- ワールドメモIDを数値へ変換
 - 文字列項目を文字列へ変換
 - 不正なディメンジョンを `overworld` へ戻す
 - 座標を数値または空文字へ統一
 - 色コードを検証
 - メモを100文字へ制限
-- 現在ワールドIDが存在するか確認
-- 次のワールドIDが最大ID以下にならないよう補正
+- 現在ワールドメモIDが存在するか確認
+- 次のワールドメモIDが最大ID以下にならないよう補正
 
 例えば色は次の正規表現で確認しています。
 
@@ -535,7 +535,7 @@ stateを現在ワールドへ切替
 - `loadWorldIntoForm()`
 - `fitAllPoints()`
 
-## 12.3 新規ワールド作成
+## 12.3 新規ワールドメモ作成
 
 `createNewWorld()` では、次の処理を行います。
 
@@ -565,12 +565,12 @@ function createWorld(id) {
 }
 ```
 
-## 12.4 ワールド削除
+## 12.4 ワールドメモ削除
 
 削除前にブラウザ標準の `confirm()` を表示します。
 
 ```javascript
-if (!confirm(`ワールドID ${state.id} を削除します。よろしいですか？`)) {
+if (!confirm(`ワールドメモID ${state.id} を削除します。よろしいですか？`)) {
   return;
 }
 ```
@@ -1069,7 +1069,7 @@ CSV出力は `exportCsv()` で行います。
 ### 25.1 出力項目
 
 ```text
-world_id,world_name,seed,dimension,name,x,y,z,color,note
+world_memo_id,world_name,seed,dimension,name,x,y,z,color,note
 ```
 
 現在選択しているワールドだけを出力します。
@@ -1129,10 +1129,51 @@ URL.revokeObjectURL(url);
 ### 25.5 ファイル名
 
 ```text
-minecraft_coordinate_map_memo_yyyymmdd_hhmmss_worldid1.csv
+minecraft_coordinate_map_memo_yyyymmdd_hhmmss_worldmemoid1.csv
 ```
 
 日時を秒まで含めるため、通常は出力ごとに異なる名前になります。
+
+
+### 25.6 CSVインポート
+
+CSVインポートは `importCsv()` から始まります。
+
+```text
+ファイル選択
+  ↓
+file.text() でCSV文字列を取得
+  ↓
+parseImportCsv() でCSVを解析
+  ↓
+seed + dimension が一致する既存ワールドメモを検索
+  ↓
+追記・新規・キャンセル選択
+  ↓
+保存、画面再描画、全体表示
+```
+
+CSVの解析は `parseCsvRecords()` で行います。カンマ区切りだけでなく、ダブルクォートで囲まれた値、値内のカンマ、改行、二重化されたダブルクォートを扱えるようにしています。
+
+### 25.7 インポート時のワールド判定
+
+既存ワールドメモへ追記するかどうかは、CSV内の `seed` と `dimension` を使って判定します。
+
+```javascript
+String(w.seedValue || '').trim() === importedSeed &&
+normalizeDimension(w.dimension) === importedDimension
+```
+
+Minecraftでは同じシード値でも、オーバーワールド、ネザー、エンドではメモしたい座標の意味が異なります。そのため、シード値だけではなくディメンジョンも一致した場合だけ、既存ワールドメモ候補として扱います。
+
+同じシード値・同じディメンジョンの候補がある場合は、確認ダイアログで次のどちらかを選びます。
+
+- 既存ワールドメモへ座標を追記
+- 新規ワールドメモとして追加
+
+候補が複数ある場合は、確認ダイアログ内のプルダウンで追記先のワールドメモを選択します。既存ワールドメモへ追記する場合も、CSV内の `world_memo_id` はそのまま使わず、座標IDは新しく採番します。
+
+シード値が空のCSVは、既存ワールドメモ候補の自動判定を行わず、新規ワールドメモとして追加します。
 
 ---
 
@@ -1172,8 +1213,8 @@ const canvasColor = css.getPropertyValue('--canvas').trim();
 | 操作 | イベント | 主な関数 |
 | --- | --- | --- |
 | ワールド切替 | `change` | `switchWorld()` |
-| 新規ワールド | `click` | `createNewWorld()` |
-| ワールド削除 | `click` | `deleteCurrentWorld()` |
+| 新規ワールドメモ | `click` | `createNewWorld()` |
+| ワールドメモ削除 | `click` | `deleteCurrentWorld()` |
 | ワールド名入力 | `input` | データ更新、`scheduleSave()` |
 | ディメンジョン変更 | `change` | データ更新、`renderWorldSelect()` |
 | テーマ変更 | `change` | `applyTheme()`、`drawMap()` |
@@ -1356,13 +1397,13 @@ LocalStorage容量はブラウザごとに異なりますが、一般的なテ�
 
 ### ワールド管理
 
-- 初回起動時にワールドID 1が作成される
-- 新規ワールドのIDが連番になる
+- 初回起動時にワールドメモID 1が作成される
+- 新規ワールドメモのIDが連番になる
 - ワールドを切り替えると入力内容が切り替わる
 - ワールド名変更が選択肢へ反映される
 - ディメンジョン変更が選択肢へ反映される
-- ワールド削除確認でキャンセルできる
-- 最後のワールド削除後も操作可能なワールドが残る
+- ワールドメモ削除確認でキャンセルできる
+- 最後のワールドメモ削除後も操作可能なワールドが残る
 
 ### 座標一覧
 
@@ -1396,7 +1437,7 @@ LocalStorage容量はブラウザごとに異なりますが、一般的なテ�
 ### CSV
 
 - 現在ワールドだけが出力される
-- ファイル名へ日時とワールドIDが入る
+- ファイル名へ日時とワールドメモIDが `worldmemoid1` の形式で入る
 - 日本語が文字化けしない
 - カンマやダブルクォートを含むメモが崩れない
 - 座標0が空欄にならない
@@ -1463,7 +1504,7 @@ window.debugStore = store;
 
 - ブラウザやPCをまたいだ自動同期はない
 - LocalStorage削除でデータも消える
-- CSVからの復元機能はない
+- CSVインポートは、このアプリで出力したCSV形式を前提としている
 - 画像地図や地形情報は表示しない
 - マーカー名の重なり回避は簡易的
 - 大量座標向けの描画最適化は行っていない
@@ -1491,7 +1532,7 @@ window.debugStore = store;
 
 - 複数のマップレイヤー
 - 数千件以上の座標
-- CSV/JSONインポート
+- JSONバックアップ/復元
 - Undo/Redo
 - 複雑な絞り込み
 - 画像やアイコン管理
@@ -1517,7 +1558,7 @@ js/
 
 本アプリの中心は、次の3点です。
 
-1. `store` に複数ワールドと座標を保持する
+1. `store` に複数ワールドメモと座標を保持する
 2. 入力変更をLocalStorageへ自動保存する
 3. MinecraftのXZ座標をCanvas座標へ変換して描画する
 
@@ -1536,3 +1577,8 @@ CanvasとCSV
 新しい項目を追加する場合は、データ生成、正規化、HTML表示、入力反映、保存、CSV出力まで一連で確認してください。
 
 マップ機能を変更する場合は、`view`、`worldToScreen()`、`screenToWorld()`、`drawMap()`、`fitAllPoints()` の関係を追うことが重要です。
+
+
+## 補助線ごとの座標ラベル
+
+`drawGrid()` では拡大率から補助線間隔を決定し、画面上で文字が詰まりすぎない間隔であれば、細い補助線にも `X 100`、`Z 100` のような座標ラベルを薄く描画します。スマートフォンで太い補助線が見えない場面でも、現在位置の目安を確認しやすくするためです。

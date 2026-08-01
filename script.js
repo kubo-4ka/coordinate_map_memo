@@ -31,6 +31,7 @@
     rowTemplate: $("rowTemplate"),
     addRowBtn: $("addRowBtn"),
     exportBtn: $("exportBtn"),
+    importFile: $("importFile"),
     deleteAllBtn: $("deleteAllBtn"),
     emptyMessage: $("emptyMessage"),
     saveStatus: $("saveStatus"),
@@ -43,6 +44,13 @@
     centerBtn: $("centerBtn"),
     zoomLabel: $("zoomLabel"),
     gridLabel: $("gridLabel"),
+    importDialogBackdrop: $("importDialogBackdrop"),
+    importDialogMessage: $("importDialogMessage"),
+    importTargetLabel: $("importTargetLabel"),
+    importTargetSelect: $("importTargetSelect"),
+    importAppendBtn: $("importAppendBtn"),
+    importNewBtn: $("importNewBtn"),
+    importCancelBtn: $("importCancelBtn"),
   };
 
   const ctx = elements.canvas.getContext("2d");
@@ -52,7 +60,8 @@
   let renderedMarkers = [],
     saveTimer = null,
     dragging = false,
-    dragStart = null;
+    dragStart = null,
+    tooltipPinned = false;
 
   function createPoint(index = 0, sample = false) {
     return {
@@ -184,6 +193,7 @@
     });
     elements.addRowBtn.addEventListener("click", addRow);
     elements.exportBtn.addEventListener("click", exportCsv);
+    elements.importFile.addEventListener("change", importCsv);
     elements.deleteAllBtn.addEventListener("click", deleteAllData);
     elements.zoomInBtn.addEventListener("click", () => zoomAt(1.35));
     elements.zoomOutBtn.addEventListener("click", () => zoomAt(1 / 1.35));
@@ -198,7 +208,9 @@
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp);
     elements.canvas.addEventListener("pointermove", onCanvasHover);
-    elements.canvas.addEventListener("pointerleave", hideTooltip);
+    elements.canvas.addEventListener("pointerleave", () => {
+      if (!tooltipPinned) hideTooltip();
+    });
     window.addEventListener("resize", resizeCanvas);
   }
   function applyTheme() {
@@ -206,9 +218,9 @@
     elements.themeSelect.value = store.theme;
   }
   function worldLabel(w) {
-    return `ID ${w.id}［${DIMENSION_LABELS[normalizeDimension(w.dimension)]}］${
-      w.worldName ? `：${w.worldName}` : ""
-    }`;
+    return `メモID ${w.id}［${
+      DIMENSION_LABELS[normalizeDimension(w.dimension)]
+    }］${w.worldName ? `：${w.worldName}` : ""}`;
   }
   function renderWorldSelect() {
     elements.worldSelect.innerHTML = "";
@@ -251,7 +263,7 @@
   function deleteCurrentWorld() {
     if (
       !confirm(
-        `ワールドメモID ${state.id} を削除します。\n\nこの操作は元に戻せません。よろしいですか？`
+        `ワールドメモID ${state.id} を削除します。よろしいですか？\n\nゲーム本体のワールドには影響せず、このアプリ内のメモだけを削除します。`
       )
     )
       return;
@@ -354,7 +366,7 @@
   function deleteAllData() {
     if (
       !confirm(
-        "すべてのワールドメモと座標を削除します。\n\nこの操作は元に戻せません。よろしいですか？"
+        "すべてのワールドメモと座標メモを削除します。よろしいですか？\n\nゲーム本体のワールドには影響せず、このアプリ内のメモだけを削除します。"
       )
     )
       return;
@@ -372,7 +384,7 @@
     const rows = [
       [
         "world_memo_id",
-        "world_memo_name",
+        "world_name",
         "seed",
         "dimension",
         "name",
@@ -432,6 +444,268 @@
     return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   }
 
+  async function importCsv(event) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+
+    let text = "";
+    try {
+      text = await file.text();
+    } catch (error) {
+      alert("CSVファイルを読み込めませんでした。");
+      console.error(error);
+      return;
+    }
+
+    let imported;
+    try {
+      imported = parseImportCsv(text);
+    } catch (error) {
+      alert(error.message || "CSVの形式を確認してください。");
+      return;
+    }
+
+    const importedSeed = imported.seedValue.trim();
+    const importedDimension = normalizeDimension(imported.dimension);
+    const sameWorldCandidates = importedSeed
+      ? store.worlds.filter(
+          (w) =>
+            String(w.seedValue || "").trim() === importedSeed &&
+            normalizeDimension(w.dimension) === importedDimension
+        )
+      : [];
+
+    const importChoice = await showImportChoiceDialog(
+      imported,
+      sameWorldCandidates
+    );
+    if (!importChoice || importChoice.action === "cancel") return;
+
+    if (importChoice.action === "append" && importChoice.targetWorld) {
+      importChoice.targetWorld.points.push(...imported.points);
+      store.activeWorldId = importChoice.targetWorld.id;
+      state = currentWorld();
+      scheduleSave();
+      renderWorldSelect();
+      loadWorldIntoForm();
+      fitAllPoints();
+      alert(
+        `ワールドメモID ${importChoice.targetWorld.id} へ ${imported.points.length} 件の座標を追記しました。`
+      );
+      return;
+    }
+
+    const newId = store.nextWorldId++;
+    const newWorld = {
+      id: newId,
+      worldName: imported.worldName,
+      seedValue: imported.seedValue,
+      dimension: imported.dimension,
+      points: imported.points,
+    };
+    store.worlds.push(newWorld);
+    store.activeWorldId = newId;
+    state = currentWorld();
+    scheduleSave();
+    renderWorldSelect();
+    loadWorldIntoForm();
+    fitAllPoints();
+    alert(
+      `ワールドメモID ${newId} として ${imported.points.length} 件の座標をインポートしました。`
+    );
+  }
+
+  function showImportChoiceDialog(imported, candidates) {
+    return new Promise((resolve) => {
+      const seedText = imported.seedValue.trim() || "未入力";
+      const dimensionText =
+        DIMENSION_LABELS[normalizeDimension(imported.dimension)];
+      const candidateText = candidates.length
+        ? candidates
+            .map(
+              (w) =>
+                `・メモID ${w.id}［${
+                  DIMENSION_LABELS[normalizeDimension(w.dimension)]
+                }］${w.worldName ? ` ${w.worldName}` : " 名称未設定"}`
+            )
+            .join("\n")
+        : "一致するワールドメモは見つかりませんでした。";
+
+      elements.importDialogMessage.textContent = candidates.length
+        ? `同じシード値・同じディメンジョンのワールドメモが見つかりました。\n\n` +
+          `CSV: seed=${seedText} / dimension=${dimensionText}\n` +
+          `座標: ${imported.points.length}件\n\n` +
+          `${candidateText}\n\n` +
+          `既存メモに追加する場合は「追記」、別メモとして分ける場合は「新規」、取り込みをやめる場合は「キャンセル」を選択してください。`
+        : `CSVを新規ワールドメモとしてインポートします。\n\n` +
+          `CSV: seed=${seedText} / dimension=${dimensionText}\n` +
+          `座標: ${imported.points.length}件\n\n` +
+          `${candidateText}\n\n` +
+          `取り込む場合は「新規」、取り込みをやめる場合は「キャンセル」を選択してください。`;
+
+      elements.importTargetSelect.innerHTML = "";
+      candidates.forEach((w) => {
+        const option = document.createElement("option");
+        option.value = w.id;
+        option.textContent = `メモID ${w.id}: ${
+          w.worldName || "名称未設定"
+        } / ${DIMENSION_LABELS[normalizeDimension(w.dimension)]}`;
+        elements.importTargetSelect.appendChild(option);
+      });
+      elements.importTargetLabel.hidden = candidates.length <= 1;
+      elements.importAppendBtn.hidden = !candidates.length;
+      if (candidates.length === 1)
+        elements.importTargetSelect.value = String(candidates[0].id);
+      elements.importDialogBackdrop.hidden = false;
+      (candidates.length
+        ? elements.importAppendBtn
+        : elements.importNewBtn
+      ).focus();
+
+      const cleanup = (result) => {
+        elements.importDialogBackdrop.hidden = true;
+        elements.importAppendBtn.removeEventListener("click", onAppend);
+        elements.importNewBtn.removeEventListener("click", onNew);
+        elements.importCancelBtn.removeEventListener("click", onCancel);
+        elements.importDialogBackdrop.removeEventListener("click", onBackdrop);
+        window.removeEventListener("keydown", onKeydown);
+        resolve(result);
+      };
+      const selectedTarget = () => {
+        const id = Number(
+          elements.importTargetSelect.value || candidates[0].id
+        );
+        return candidates.find((w) => w.id === id) || candidates[0];
+      };
+      const onAppend = () =>
+        cleanup({ action: "append", targetWorld: selectedTarget() });
+      const onNew = () => cleanup({ action: "new", targetWorld: null });
+      const onCancel = () => cleanup({ action: "cancel", targetWorld: null });
+      const onBackdrop = (event) => {
+        if (event.target === elements.importDialogBackdrop) onCancel();
+      };
+      const onKeydown = (event) => {
+        if (event.key === "Escape") onCancel();
+      };
+
+      elements.importAppendBtn.addEventListener("click", onAppend);
+      elements.importNewBtn.addEventListener("click", onNew);
+      elements.importCancelBtn.addEventListener("click", onCancel);
+      elements.importDialogBackdrop.addEventListener("click", onBackdrop);
+      window.addEventListener("keydown", onKeydown);
+    });
+  }
+
+  function parseImportCsv(text) {
+    const records = parseCsvRecords(text.replace(/^\uFEFF/, ""));
+    if (records.length < 2) throw new Error("CSVにデータ行がありません。");
+    const headers = records[0].map((h) =>
+      String(h || "")
+        .trim()
+        .toLowerCase()
+    );
+    const required = [
+      "world_name",
+      "seed",
+      "dimension",
+      "name",
+      "x",
+      "y",
+      "z",
+      "color",
+      "note",
+    ];
+    const missing = required.filter((h) => !headers.includes(h));
+    if (missing.length)
+      throw new Error(`CSV項目が不足しています: ${missing.join(", ")}`);
+    const idx = Object.fromEntries(headers.map((h, i) => [h, i]));
+    const rows = records
+      .slice(1)
+      .filter((row) => row.some((v) => String(v ?? "").trim() !== ""));
+    if (!rows.length)
+      throw new Error("インポートできる座標データがありません。");
+
+    const first = rows[0];
+    const worldName = String(first[idx.world_name] ?? "").slice(0, 100);
+    const seedValue = String(first[idx.seed] ?? "").slice(0, 100);
+    const dimension = normalizeDimension(
+      String(first[idx.dimension] ?? "")
+        .trim()
+        .toLowerCase()
+    );
+    const points = rows
+      .map((row, i) => importRowToPoint(row, idx, i))
+      .filter(Boolean);
+
+    if (!points.length) throw new Error("インポートできる座標行がありません。");
+    return { worldName, seedValue, dimension, points };
+  }
+
+  function importRowToPoint(row, idx, i) {
+    const name = String(row[idx.name] ?? "").slice(0, 100);
+    const x = parseMaybeNumber(row[idx.x]);
+    const y = parseMaybeNumber(row[idx.y]);
+    const z = parseMaybeNumber(row[idx.z]);
+    const colorRaw = String(row[idx.color] ?? "").trim();
+    const note = String(row[idx.note] ?? "").slice(0, 100);
+    const hasPointData =
+      name || x !== "" || y !== "" || z !== "" || colorRaw || note;
+    if (!hasPointData) return null;
+    return {
+      id: randomId(),
+      name,
+      x,
+      y,
+      z,
+      color: /^#[0-9a-f]{6}$/i.test(colorRaw)
+        ? colorRaw
+        : DEFAULT_COLORS[i % DEFAULT_COLORS.length],
+      note,
+    };
+  }
+
+  function parseMaybeNumber(value) {
+    const text = String(value ?? "").trim();
+    if (text === "") return "";
+    const number = Number(text);
+    return Number.isFinite(number) ? number : "";
+  }
+
+  function parseCsvRecords(text) {
+    const rows = [];
+    let row = [],
+      field = "",
+      inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      const next = text[i + 1];
+      if (inQuotes) {
+        if (c === '"' && next === '"') {
+          field += '"';
+          i++;
+        } else if (c === '"') inQuotes = false;
+        else field += c;
+      } else {
+        if (c === '"') inQuotes = true;
+        else if (c === ",") {
+          row.push(field);
+          field = "";
+        } else if (c === "\n") {
+          row.push(field);
+          rows.push(row);
+          row = [];
+          field = "";
+        } else if (c === "\r") {
+          /* CRLFのCRは無視 */
+        } else field += c;
+      }
+    }
+    row.push(field);
+    if (row.length > 1 || row[0] !== "") rows.push(row);
+    return rows;
+  }
+
   function resizeCanvas() {
     const rect = elements.canvas.getBoundingClientRect(),
       dpr = window.devicePixelRatio || 1;
@@ -477,21 +751,22 @@
       maxX = view.centerX + width / 2 / view.pixelsPerBlock,
       minZ = view.centerZ - height / 2 / view.pixelsPerBlock,
       maxZ = view.centerZ + height / 2 / view.pixelsPerBlock;
+    const labelEveryLine = step * view.pixelsPerBlock >= 48;
     ctx.lineWidth = 1;
-    ctx.font = "11px system-ui";
     ctx.textBaseline = "top";
     for (let x = Math.floor(minX / step) * step; x <= maxX; x += step) {
       const sx = worldToScreen(x, 0, width, height).x,
         major = almostMultiple(x, majorStep);
       ctx.strokeStyle = major ? muted : gridColor;
-      ctx.globalAlpha = major ? 0.68 : 0.42;
+      ctx.globalAlpha = major ? 0.72 : 0.5;
       ctx.beginPath();
       ctx.moveTo(Math.round(sx) + 0.5, 0);
       ctx.lineTo(Math.round(sx) + 0.5, height);
       ctx.stroke();
-      if (major && sx >= 5 && sx <= width - 70) {
-        ctx.globalAlpha = 0.85;
+      if (x !== 0 && labelEveryLine && sx >= 5 && sx <= width - 78) {
+        ctx.globalAlpha = major ? 0.82 : 0.52;
         ctx.fillStyle = muted;
+        ctx.font = major ? "bold 11px system-ui" : "10px system-ui";
         ctx.fillText(`X ${formatCoord(x)}`, sx + 4, 5);
       }
     }
@@ -499,14 +774,15 @@
       const sy = worldToScreen(0, z, width, height).y,
         major = almostMultiple(z, majorStep);
       ctx.strokeStyle = major ? muted : gridColor;
-      ctx.globalAlpha = major ? 0.68 : 0.42;
+      ctx.globalAlpha = major ? 0.72 : 0.5;
       ctx.beginPath();
       ctx.moveTo(0, Math.round(sy) + 0.5);
       ctx.lineTo(width, Math.round(sy) + 0.5);
       ctx.stroke();
-      if (major && sy >= 5 && sy <= height - 20) {
-        ctx.globalAlpha = 0.85;
+      if (z !== 0 && labelEveryLine && sy >= 5 && sy <= height - 20) {
+        ctx.globalAlpha = major ? 0.82 : 0.52;
         ctx.fillStyle = muted;
+        ctx.font = major ? "bold 11px system-ui" : "10px system-ui";
         ctx.fillText(`Z ${formatCoord(z)}`, 5, sy + 4);
       }
     }
@@ -640,41 +916,63 @@
       clientY: e.clientY,
       centerX: view.centerX,
       centerZ: view.centerZ,
+      moved: false,
     };
     elements.canvas.setPointerCapture?.(e.pointerId);
     hideTooltip();
   }
   function onPointerMove(e) {
     if (!dragging || !dragStart) return;
-    view.centerX =
-      dragStart.centerX - (e.clientX - dragStart.clientX) / view.pixelsPerBlock;
-    view.centerZ =
-      dragStart.centerZ - (e.clientY - dragStart.clientY) / view.pixelsPerBlock;
+    const dx = e.clientX - dragStart.clientX,
+      dy = e.clientY - dragStart.clientY;
+    if (Math.hypot(dx, dy) > 4) dragStart.moved = true;
+    if (!dragStart.moved) return;
+    view.centerX = dragStart.centerX - dx / view.pixelsPerBlock;
+    view.centerZ = dragStart.centerZ - dy / view.pixelsPerBlock;
     drawMap();
   }
-  function onPointerUp() {
+  function onPointerUp(e) {
+    const wasClick = dragging && dragStart && !dragStart.moved;
     dragging = false;
-    dragStart = null;
     elements.canvasWrap.classList.remove("dragging");
+    if (wasClick) {
+      const r = elements.canvas.getBoundingClientRect(),
+        x = e.clientX - r.left,
+        y = e.clientY - r.top,
+        m = findMarkerAt(x, y);
+      if (m) showMarkerTooltip(m, x, y, true);
+      else hideTooltip();
+    }
+    dragStart = null;
   }
   function onCanvasHover(e) {
-    if (dragging) return;
+    if (dragging || tooltipPinned) return;
     const r = elements.canvas.getBoundingClientRect(),
       x = e.clientX - r.left,
       y = e.clientY - r.top,
-      m = renderedMarkers.find((v) => Math.hypot(v.x - x, v.y - y) <= v.radius);
+      m = findMarkerAt(x, y);
     if (!m) {
       hideTooltip();
       return;
     }
-    const p = m.point;
+    showMarkerTooltip(m, x, y, false);
+  }
+  function findMarkerAt(x, y) {
+    return renderedMarkers.find(
+      (v) => Math.hypot(v.x - x, v.y - y) <= v.radius
+    );
+  }
+  function showMarkerTooltip(marker, x, y, pinned = false) {
+    const p = marker.point;
+    tooltipPinned = pinned;
     elements.tooltip.innerHTML = `<strong>${escapeHtml(
       p.name || "名称未設定"
     )}</strong><br>X: ${p.x} / Y: ${p.y === "" ? "未入力" : p.y} / Z: ${p.z}${
       p.note ? `<br><span>${escapeHtml(p.note)}</span>` : ""
     }`;
     elements.tooltip.hidden = false;
-    const tr = elements.tooltip.getBoundingClientRect();
+    const r = elements.canvas.getBoundingClientRect(),
+      tr = elements.tooltip.getBoundingClientRect();
     elements.tooltip.style.left = `${Math.max(
       8,
       Math.min(x + 14, r.width - tr.width - 8)
@@ -685,6 +983,7 @@
     )}px`;
   }
   function hideTooltip() {
+    tooltipPinned = false;
     elements.tooltip.hidden = true;
   }
   function fitAllPoints() {

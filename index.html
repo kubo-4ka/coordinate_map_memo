@@ -12,7 +12,7 @@
         <p class="eyebrow">Minecraft Coordinate Map Memo</p>
         <h1>Minecraft 座標マップメモ</h1>
         <p class="subtitle">
-          探索した場所をメモしておき、XZ平面で大まかな位置関係を確認する補助ツールです。複数ワールドの座標を保存可能です。
+          探索した場所をメモしておき、XZ平面で大まかな位置関係を確認する補助ツールです。複数ワールドメモの座標を保存可能です。
         </p>
       </div>
       <label class="theme-switch"
@@ -28,8 +28,8 @@
       <section class="panel world-panel">
         <div class="section-heading">
           <div>
-            <p class="section-kicker">WORLD</p>
-            <h2>ワールド管理</h2>
+            <p class="section-kicker">WORLD MEMO</p>
+            <h2>ワールドメモ管理</h2>
           </div>
           <span id="saveStatus" class="save-status">保存済み</span>
         </div>
@@ -138,18 +138,51 @@
           <p class="section-kicker">LOCAL STORAGE</p>
           <h2>保存データ</h2>
           <p>
-            現在のワールドメモをCSV出力できます。入力内容はブラウザ内へ自動保存されます。
+            現在のワールドメモをCSV出力できます。インポート内容はブラウザ内へ自動保存されます。
           </p>
         </div>
         <div class="storage-actions">
           <button id="exportBtn" type="button">
-            現在のワールドメモをCSV出力</button
-          ><button id="deleteAllBtn" class="danger-btn" type="button">
+            現在のワールドメモをCSV出力
+          </button>
+          <label class="import-label" for="importFile">CSVインポート</label>
+          <input
+            id="importFile"
+            class="visually-hidden"
+            type="file"
+            accept=".csv,text/csv"
+          />
+          <button id="deleteAllBtn" class="danger-btn" type="button">
             全ワールドメモを削除
           </button>
         </div>
       </section>
     </main>
+
+    <div id="importDialogBackdrop" class="dialog-backdrop" hidden>
+      <div
+        class="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="importDialogTitle"
+      >
+        <h2 id="importDialogTitle">CSVインポート確認</h2>
+        <div id="importDialogMessage" class="dialog-message"></div>
+        <label id="importTargetLabel" class="dialog-target" hidden>
+          <span>追記先のワールドメモ</span>
+          <select id="importTargetSelect"></select>
+        </label>
+        <div class="dialog-actions">
+          <button id="importAppendBtn" class="primary-btn" type="button">
+            追記
+          </button>
+          <button id="importNewBtn" type="button">新規</button>
+          <button id="importCancelBtn" class="danger-btn" type="button">
+            キャンセル
+          </button>
+        </div>
+      </div>
+    </div>
 
     <template id="rowTemplate">
       <tr>

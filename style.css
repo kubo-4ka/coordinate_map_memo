@@ -177,11 +177,34 @@ h2 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
 }
-.primary-btn {
+.primary-btn,
+.import-label {
   background: var(--accent);
   color: #173128;
   border-color: transparent;
   font-weight: 700;
+}
+.import-label {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 0.65rem 0.9rem;
+  cursor: pointer;
+}
+.import-label:hover {
+  filter: brightness(1.04);
+}
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
 }
 .danger-btn {
   color: var(--danger);
@@ -356,5 +379,58 @@ td textarea {
   }
   #mapCanvas {
     height: 430px;
+  }
+}
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.55);
+}
+.dialog-backdrop[hidden] {
+  display: none;
+}
+.dialog {
+  width: min(560px, 100%);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.38);
+  padding: 1.15rem;
+}
+.dialog h2 {
+  margin: 0 0 0.8rem;
+}
+.dialog-message {
+  color: var(--text);
+  line-height: 1.65;
+  white-space: pre-line;
+}
+.dialog-target {
+  display: block;
+  margin-top: 1rem;
+}
+.dialog-target span {
+  display: block;
+  margin-bottom: 0.42rem;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  margin-top: 1.1rem;
+}
+@media (max-width: 780px) {
+  .dialog-actions {
+    flex-direction: column;
+  }
+  .dialog-actions button {
+    width: 100%;
   }
 }
