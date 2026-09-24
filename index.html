@@ -2,8 +2,30 @@
 <html lang="ja">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0e1418" id="themeColorMeta" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="座標メモ" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta
+      name="description"
+      content="探索した場所をメモしておき、XZ平面で大まかな位置関係を確認する補助ツールです。複数ワールドメモの座標を保存可能です。"
+    />
     <title>Minecraft 座標マップメモ</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link
+      rel="icon"
+      href="icons/icon-192.png"
+      sizes="192x192"
+      type="image/png"
+    />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body data-theme="dark">
@@ -90,7 +112,7 @@
         </div>
         <div class="map-info">
           <span id="zoomLabel"></span><span id="gridLabel"></span
-          ><span>ホイール: 拡大縮小 / ドラッグ: 移動</span>
+          ><span>ホイール・ピンチ: 拡大縮小 / ドラッグ: 移動</span>
         </div>
         <div id="canvasWrap" class="canvas-wrap">
           <canvas id="mapCanvas" aria-label="登録座標のXZ平面図"></canvas>

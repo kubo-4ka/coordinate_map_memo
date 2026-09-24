@@ -16,6 +16,7 @@
     nether: "ネザー",
     end: "エンド",
   };
+  const THEME_COLORS = { dark: "#0e1418", pastel: "#eef3ed" };
 
   const $ = (id) => document.getElementById(id);
   const elements = {
@@ -62,6 +63,8 @@
     dragging = false,
     dragStart = null,
     tooltipPinned = false;
+  const activePointers = new Map();
+  let pinchStart = null;
 
   function createPoint(index = 0, sample = false) {
     return {
@@ -166,6 +169,7 @@
     loadWorldIntoForm();
     resizeCanvas();
     fitAllPoints();
+    registerServiceWorker();
   }
   function bindEvents() {
     elements.worldSelect.addEventListener("change", switchWorld);
@@ -207,6 +211,7 @@
     elements.canvas.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
     elements.canvas.addEventListener("pointermove", onCanvasHover);
     elements.canvas.addEventListener("pointerleave", () => {
       if (!tooltipPinned) hideTooltip();
@@ -216,6 +221,9 @@
   function applyTheme() {
     elements.body.dataset.theme = store.theme;
     elements.themeSelect.value = store.theme;
+    document
+      .querySelector("#themeColorMeta")
+      ?.setAttribute("content", THEME_COLORS[store.theme] || THEME_COLORS.dark);
   }
   function worldLabel(w) {
     return `メモID ${w.id}［${
@@ -909,20 +917,57 @@
     );
   }
   function onPointerDown(e) {
-    dragging = true;
-    elements.canvasWrap.classList.add("dragging");
-    dragStart = {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const r = elements.canvas.getBoundingClientRect();
+    activePointers.set(e.pointerId, {
       clientX: e.clientX,
       clientY: e.clientY,
-      centerX: view.centerX,
-      centerZ: view.centerZ,
-      moved: false,
-    };
+      x: e.clientX - r.left,
+      y: e.clientY - r.top,
+    });
     elements.canvas.setPointerCapture?.(e.pointerId);
     hideTooltip();
+    if (activePointers.size === 1) {
+      dragging = true;
+      pinchStart = null;
+      elements.canvasWrap.classList.add("dragging");
+      dragStart = {
+        pointerId: e.pointerId,
+        clientX: e.clientX,
+        clientY: e.clientY,
+        centerX: view.centerX,
+        centerZ: view.centerZ,
+        moved: false,
+      };
+    } else if (activePointers.size === 2) {
+      dragging = false;
+      dragStart = null;
+      elements.canvasWrap.classList.add("dragging");
+      startPinch();
+    }
   }
   function onPointerMove(e) {
-    if (!dragging || !dragStart) return;
+    if (activePointers.has(e.pointerId)) {
+      const r = elements.canvas.getBoundingClientRect();
+      activePointers.set(e.pointerId, {
+        clientX: e.clientX,
+        clientY: e.clientY,
+        x: e.clientX - r.left,
+        y: e.clientY - r.top,
+      });
+    }
+    if (pinchStart && activePointers.size >= 2) {
+      e.preventDefault();
+      updatePinch();
+      return;
+    }
+    if (
+      !dragging ||
+      !dragStart ||
+      e.pointerId !== dragStart.pointerId ||
+      activePointers.size !== 1
+    )
+      return;
     const dx = e.clientX - dragStart.clientX,
       dy = e.clientY - dragStart.clientY;
     if (Math.hypot(dx, dy) > 4) dragStart.moved = true;
@@ -932,7 +977,39 @@
     drawMap();
   }
   function onPointerUp(e) {
-    const wasClick = dragging && dragStart && !dragStart.moved;
+    const wasClick =
+      activePointers.size === 1 &&
+      dragging &&
+      dragStart &&
+      e.pointerId === dragStart.pointerId &&
+      !dragStart.moved;
+    activePointers.delete(e.pointerId);
+    elements.canvas.releasePointerCapture?.(e.pointerId);
+    if (pinchStart) {
+      if (activePointers.size >= 2) {
+        startPinch();
+        return;
+      }
+      pinchStart = null;
+      if (activePointers.size === 1) {
+        const [remaining] = activePointers.entries();
+        const [pointerId, p] = remaining;
+        dragging = true;
+        dragStart = {
+          pointerId,
+          clientX: p.clientX,
+          clientY: p.clientY,
+          centerX: view.centerX,
+          centerZ: view.centerZ,
+          moved: true,
+        };
+        return;
+      }
+      dragging = false;
+      dragStart = null;
+      elements.canvasWrap.classList.remove("dragging");
+      return;
+    }
     dragging = false;
     elements.canvasWrap.classList.remove("dragging");
     if (wasClick) {
@@ -945,8 +1022,37 @@
     }
     dragStart = null;
   }
+  function startPinch() {
+    const pts = [...activePointers.values()].slice(0, 2),
+      mid = midpoint(pts[0], pts[1]);
+    pinchStart = {
+      distance: Math.max(1, distance(pts[0], pts[1])),
+      pixelsPerBlock: view.pixelsPerBlock,
+      midpointWorld: screenToWorld(mid.x, mid.y),
+    };
+  }
+  function updatePinch() {
+    const pts = [...activePointers.values()].slice(0, 2);
+    if (pts.length < 2 || !pinchStart) return;
+    const mid = midpoint(pts[0], pts[1]),
+      factor = distance(pts[0], pts[1]) / pinchStart.distance;
+    view.pixelsPerBlock = clamp(pinchStart.pixelsPerBlock * factor, 0.0008, 8);
+    view.centerX =
+      pinchStart.midpointWorld.x -
+      (mid.x - elements.canvas.clientWidth / 2) / view.pixelsPerBlock;
+    view.centerZ =
+      pinchStart.midpointWorld.z -
+      (mid.y - elements.canvas.clientHeight / 2) / view.pixelsPerBlock;
+    drawMap();
+  }
+  function distance(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+  function midpoint(a, b) {
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  }
   function onCanvasHover(e) {
-    if (dragging || tooltipPinned) return;
+    if (dragging || tooltipPinned || activePointers.size > 0) return;
     const r = elements.canvas.getBoundingClientRect(),
       x = e.clientX - r.left,
       y = e.clientY - r.top,
@@ -1037,6 +1143,17 @@
           '"': "&quot;",
         }[c])
     );
+  }
+  function registerServiceWorker() {
+    if (!("serviceWorker" in navigator) || location.protocol === "file:")
+      return;
+    window.addEventListener("load", () => {
+      navigator.serviceWorker
+        .register("./service-worker.js")
+        .catch((error) =>
+          console.warn("Service Workerを登録できませんでした。", error)
+        );
+    });
   }
   initialize();
 })();

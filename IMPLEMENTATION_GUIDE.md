@@ -6,19 +6,19 @@
 
 利用者向けの操作説明ではなく、主に次の内容を扱います。
 
-- HTML、CSS、JavaScriptの役割分担
-- JavaScript内部のデータ構造
-- LocalStorageへの保存と復元
+- HTML、CSS、JavaScript の役割分担
+- JavaScript 内部のデータ構造
+- LocalStorage への保存と復元
 - 複数ワールド管理の仕組み
 - 座標一覧の生成、編集、削除
-- Canvasを使ったXZ平面の描画
+- Canvas を使った XZ 平面の描画
 - 拡大縮小、ドラッグ移動、全体表示
 - 補助線間隔の自動調整
 - マーカーのマウスオーバー判定
-- CSV出力
+- CSV 出力
 - 独自改修を行う際の着眼点
 
-本アプリはフレームワークや外部ライブラリを使用せず、ブラウザ標準機能だけで構成しています。そのため、基本的なHTML/CSS/JavaScriptを追うことで、アプリ全体の動作を確認できます。
+本アプリはフレームワークや外部ライブラリを使用せず、ブラウザ標準機能だけで構成しています。そのため、基本的な HTML/CSS/JavaScript を追うことで、アプリ全体の動作を確認できます。
 
 ---
 
@@ -33,29 +33,29 @@ minecraft_coordinate_map/
 └─ IMPLEMENTATION_GUIDE.md
 ```
 
-| ファイル | 役割 |
-| --- | --- |
-| `index.html` | 画面の構造、入力欄、ボタン、Canvas、座標行テンプレートを定義 |
-| `style.css` | レイアウト、テーマ、表、Canvas領域、レスポンシブ表示を定義 |
-| `script.js` | データ管理、イベント処理、LocalStorage、Canvas描画、CSV出力を実装 |
-| `README.md` | 利用者向けの機能説明と起動方法 |
-| `IMPLEMENTATION_GUIDE.md` | 開発者向けの実装解説 |
+| ファイル                  | 役割                                                                |
+| ------------------------- | ------------------------------------------------------------------- |
+| `index.html`              | 画面の構造、入力欄、ボタン、Canvas、座標行テンプレートを定義        |
+| `style.css`               | レイアウト、テーマ、表、Canvas 領域、レスポンシブ表示を定義         |
+| `script.js`               | データ管理、イベント処理、LocalStorage、Canvas 描画、CSV 出力を実装 |
+| `README.md`               | 利用者向けの機能説明と起動方法                                      |
+| `IMPLEMENTATION_GUIDE.md` | 開発者向けの実装解説                                                |
 
 アプリを起動する入口は `index.html` です。
 
 ```html
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css" />
 ...
 <script src="script.js"></script>
 ```
 
-CSSを先に読み込み、HTML要素を生成した後、最後にJavaScriptを読み込んでいます。
+CSS を先に読み込み、HTML 要素を生成した後、最後に JavaScript を読み込んでいます。
 
 ---
 
 ## 3. 全体構成
 
-本アプリは、簡易的に次の3層に分けて考えられます。
+本アプリは、簡易的に次の 3 層に分けて考えられます。
 
 ```text
 画面層
@@ -84,7 +84,7 @@ LocalStorageへ遅延保存
 
 ---
 
-## 4. HTMLの構成
+## 4. HTML の構成
 
 `index.html` は大きく次の領域に分かれています。
 
@@ -105,37 +105,37 @@ main
 
 主な要素は次のとおりです。
 
-| ID | 用途 |
-| --- | --- |
-| `worldSelect` | ワールド切替 |
-| `newWorldBtn` | 新規ワールドメモ作成 |
-| `deleteWorldBtn` | 現在ワールドメモ削除 |
-| `worldName` | ワールド名 |
-| `seedValue` | シード値 |
-| `dimensionSelect` | ディメンジョン選択 |
-| `saveStatus` | 保存中・保存済み表示 |
+| ID                | 用途                 |
+| ----------------- | -------------------- |
+| `worldSelect`     | ワールド切替         |
+| `newWorldBtn`     | 新規ワールドメモ作成 |
+| `deleteWorldBtn`  | 現在ワールドメモ削除 |
+| `worldName`       | ワールド名           |
+| `seedValue`       | シード値             |
+| `dimensionSelect` | ディメンジョン選択   |
+| `saveStatus`      | 保存中・保存済み表示 |
 
-JavaScriptはこれらのIDを使ってHTML要素を取得します。IDを変更した場合は、`script.js` 側も同時に変更する必要があります。
+JavaScript はこれらの ID を使って HTML 要素を取得します。ID を変更した場合は、`script.js` 側も同時に変更する必要があります。
 
-### 4.2 Canvas領域
+### 4.2 Canvas 領域
 
-XZ平面は次のCanvasへ描画します。
+XZ 平面は次の Canvas へ描画します。
 
 ```html
 <canvas id="mapCanvas" aria-label="登録座標のXZ平面図"></canvas>
 ```
 
-マーカー情報の吹き出しは、Canvas上へ直接描かず、Canvasの上に重ねたHTML要素を利用しています。
+マーカー情報の吹き出しは、Canvas 上へ直接描かず、Canvas の上に重ねた HTML 要素を利用しています。
 
 ```html
 <div id="tooltip" class="tooltip" hidden></div>
 ```
 
-この構成により、吹き出し内の改行や文字装飾をCSSで扱いやすくしています。
+この構成により、吹き出し内の改行や文字装飾を CSS で扱いやすくしています。
 
 ### 4.3 座標行テンプレート
 
-座標一覧の行は、HTMLの `<template>` から複製します。
+座標一覧の行は、HTML の `<template>` から複製します。
 
 ```html
 <template id="rowTemplate">
@@ -145,15 +145,15 @@ XZ平面は次のCanvasへ描画します。
 </template>
 ```
 
-行を追加するたびにJavaScriptでこのテンプレートを複製し、名前、XYZ、色、メモ、削除ボタンを設定します。
+行を追加するたびに JavaScript でこのテンプレートを複製し、名前、XYZ、色、メモ、削除ボタンを設定します。
 
-テンプレート方式を採用することで、JavaScript内へ長いHTML文字列を直接記述せずに済みます。
+テンプレート方式を採用することで、JavaScript 内へ長い HTML 文字列を直接記述せずに済みます。
 
 ---
 
-## 5. CSSの構成
+## 5. CSS の構成
 
-## 5.1 CSSカスタムプロパティによるテーマ管理
+## 5.1 CSS カスタムプロパティによるテーマ管理
 
 色は `:root` と `body[data-theme="pastel"]` にまとめています。
 
@@ -185,7 +185,7 @@ body[data-theme="pastel"] {
 
 ## 5.2 縦並びレイアウト
 
-メイン領域はFlexboxの縦方向配置です。
+メイン領域は Flexbox の縦方向配置です。
 
 ```css
 .layout {
@@ -216,11 +216,11 @@ table {
 }
 ```
 
-列を追加する場合は、HTMLの `<th>` と `<td>` だけでなく、CSSの列幅指定も確認してください。
+列を追加する場合は、HTML の `<th>` と `<td>` だけでなく、CSS の列幅指定も確認してください。
 
-## 5.4 Canvasの表示サイズ
+## 5.4 Canvas の表示サイズ
 
-画面上のCanvas高さはCSSで決めています。
+画面上の Canvas 高さは CSS で決めています。
 
 ```css
 #mapCanvas {
@@ -229,7 +229,7 @@ table {
 }
 ```
 
-スマートフォン幅では430pxへ変更します。
+スマートフォン幅では 430px へ変更します。
 
 ```css
 @media (max-width: 780px) {
@@ -239,17 +239,17 @@ table {
 }
 ```
 
-JavaScript側では、このCSS上の大きさに合わせて内部解像度を調整しています。
+JavaScript 側では、この CSS 上の大きさに合わせて内部解像度を調整しています。
 
 ---
 
-## 6. JavaScriptの基本構造
+## 6. JavaScript の基本構造
 
 `script.js` 全体は即時実行関数で囲んでいます。
 
 ```javascript
 (() => {
-  'use strict';
+  "use strict";
 
   // アプリ本体
 })();
@@ -259,14 +259,14 @@ JavaScript側では、このCSS上の大きさに合わせて内部解像度を�
 
 処理はおおむね次の順に並んでいます。
 
-1. 定数とHTML要素の取得
+1. 定数と HTML 要素の取得
 2. 初期データ生成
-3. LocalStorage読込と正規化
+3. LocalStorage 読込と正規化
 4. 初期化とイベント登録
 5. ワールド管理
 6. 座標一覧管理
-7. CSV出力
-8. Canvas描画
+7. CSV 出力
+8. Canvas 描画
 9. ズーム、移動、ホバー処理
 10. 初期化実行
 
@@ -274,7 +274,7 @@ JavaScript側では、このCSS上の大きさに合わせて内部解像度を�
 
 ## 7. 主要な状態データ
 
-本アプリでは、役割の異なる3種類の状態を使用しています。
+本アプリでは、役割の異なる 3 種類の状態を使用しています。
 
 ```javascript
 let store = loadStore();
@@ -282,7 +282,7 @@ let state = currentWorld();
 let view = {
   centerX: 0,
   centerZ: 0,
-  pixelsPerBlock: 0.1
+  pixelsPerBlock: 0.1,
 };
 ```
 
@@ -291,11 +291,11 @@ let view = {
 アプリ全体の保存対象です。
 
 - 全ワールドメモ
-- 次に採番するワールドメモID
-- 現在選択中のワールドメモID
+- 次に採番するワールドメモ ID
+- 現在選択中のワールドメモ ID
 - テーマ
 
-LocalStorageへ保存されるのは、この `store` です。
+LocalStorage へ保存されるのは、この `store` です。
 
 ### 7.2 `state`
 
@@ -309,15 +309,15 @@ let state = currentWorld();
 
 ### 7.3 `view`
 
-Canvasの表示状態です。
+Canvas の表示状態です。
 
-| プロパティ | 内容 |
-| --- | --- |
-| `centerX` | Canvas中央に表示するMinecraftのX座標 |
-| `centerZ` | Canvas中央に表示するMinecraftのZ座標 |
-| `pixelsPerBlock` | Minecraftの1ブロックを画面上で何pxとして描くか |
+| プロパティ       | 内容                                                |
+| ---------------- | --------------------------------------------------- |
+| `centerX`        | Canvas 中央に表示する Minecraft の X 座標           |
+| `centerZ`        | Canvas 中央に表示する Minecraft の Z 座標           |
+| `pixelsPerBlock` | Minecraft の 1 ブロックを画面上で何 px として描くか |
 
-`view` はLocalStorageへ保存していません。そのため、ページを再読込するとマップの表示位置と拡大率は初期化されます。
+`view` は LocalStorage へ保存していません。そのため、ページを再読込するとマップの表示位置と拡大率は初期化されます。
 
 表示位置も保存したい場合は、ワールドデータへ `view` を持たせる改修が必要です。
 
@@ -325,7 +325,7 @@ Canvasの表示状態です。
 
 ## 8. 保存データの構造
 
-LocalStorageには、次のようなJSONを保存します。
+LocalStorage には、次のような JSON を保存します。
 
 ```json
 {
@@ -354,40 +354,40 @@ LocalStorageには、次のようなJSONを保存します。
 }
 ```
 
-## 8.1 LocalStorageキー
+## 8.1 LocalStorage キー
 
 保存先のキーは次の定数です。
 
 ```javascript
-const STORAGE_KEY = 'minecraft-coordinate-map-memo-v1';
+const STORAGE_KEY = "minecraft-coordinate-map-memo-v1";
 ```
 
 保存形式を大きく変更し、旧データを読み込みたくない場合は、このキーの末尾を `v2` などへ変更できます。
 
 ```javascript
-const STORAGE_KEY = 'minecraft-coordinate-map-memo-v2';
+const STORAGE_KEY = "minecraft-coordinate-map-memo-v2";
 ```
 
 反対に、既存データを引き継ぐ場合は、キーを変えずに `normalizeStore()` で不足項目を補完する方法が基本です。
 
-## 8.2 ワールドメモIDと座標IDの違い
+## 8.2 ワールドメモ ID と座標 ID の違い
 
-ワールドメモIDは利用者が確認できる連番です。
+ワールドメモ ID は利用者が確認できる連番です。
 
 ```javascript
-nextWorldId: 2
-activeWorldId: 1
+nextWorldId: 2;
+activeWorldId: 1;
 ```
 
-新規作成時は `nextWorldId` を使用し、その後に1増やします。
+新規作成時は `nextWorldId` を使用し、その後に 1 増やします。
 
 ```javascript
 const id = store.nextWorldId++;
 ```
 
-削除済みIDは再利用しません。
+削除済み ID は再利用しません。
 
-一方、各座標の `id` は内部処理用で、UUIDを使用します。
+一方、各座標の `id` は内部処理用で、UUID を使用します。
 
 ```javascript
 function randomId() {
@@ -397,7 +397,7 @@ function randomId() {
 }
 ```
 
-表の行番号は並び順で変わりますが、座標IDは変わりません。このIDを使うことで、特定の行を安全に更新・削除できます。
+表の行番号は並び順で変わりますが、座標 ID は変わりません。この ID を使うことで、特定の行を安全に更新・削除できます。
 
 ---
 
@@ -422,36 +422,36 @@ function initialize() {
 }
 ```
 
-| 処理 | 内容 |
-| --- | --- |
-| `bindEvents()` | ボタン、入力欄、Canvas操作へイベントを登録 |
-| `applyTheme()` | 保存テーマを画面へ適用 |
-| `renderWorldSelect()` | ワールド選択肢を生成 |
-| `loadWorldIntoForm()` | 現在ワールドを入力欄と表へ反映 |
-| `resizeCanvas()` | Canvas内部解像度を画面サイズへ合わせる |
-| `fitAllPoints()` | 登録座標が収まるよう表示範囲を調整 |
+| 処理                  | 内容                                        |
+| --------------------- | ------------------------------------------- |
+| `bindEvents()`        | ボタン、入力欄、Canvas 操作へイベントを登録 |
+| `applyTheme()`        | 保存テーマを画面へ適用                      |
+| `renderWorldSelect()` | ワールド選択肢を生成                        |
+| `loadWorldIntoForm()` | 現在ワールドを入力欄と表へ反映              |
+| `resizeCanvas()`      | Canvas 内部解像度を画面サイズへ合わせる     |
+| `fitAllPoints()`      | 登録座標が収まるよう表示範囲を調整          |
 
 ---
 
-## 10. LocalStorageへの保存
+## 10. LocalStorage への保存
 
 保存には `scheduleSave()` を使用します。
 
 ```javascript
 function scheduleSave() {
-  elements.saveStatus.textContent = '保存中...';
+  elements.saveStatus.textContent = "保存中...";
   clearTimeout(saveTimer);
 
   saveTimer = setTimeout(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-    elements.saveStatus.textContent = '保存済み';
+    elements.saveStatus.textContent = "保存済み";
   }, 200);
 }
 ```
 
-入力のたびに即座に保存するのではなく、200ミリ秒待ってから保存しています。
+入力のたびに即座に保存するのではなく、200 ミリ秒待ってから保存しています。
 
-これはデバウンスと呼ばれる簡易的な制御です。文字入力中に何度もLocalStorageへ書き込むことを避け、最後の入力から200ミリ秒後に1回だけ保存します。
+これはデバウンスと呼ばれる簡易的な制御です。文字入力中に何度も LocalStorage へ書き込むことを避け、最後の入力から 200 ミリ秒後に 1 回だけ保存します。
 
 ```text
 1文字目入力 → 予約
@@ -462,7 +462,7 @@ function scheduleSave() {
 
 ### 注意点
 
-ブラウザやタブを入力直後に閉じた場合、200ミリ秒の保存待ちが完了しない可能性があります。より厳密に保存する場合は、次の対応が考えられます。
+ブラウザやタブを入力直後に閉じた場合、200 ミリ秒の保存待ちが完了しない可能性があります。より厳密に保存する場合は、次の対応が考えられます。
 
 - `beforeunload` で同期的に最終保存する
 - 重要操作では即時保存用関数を呼ぶ
@@ -474,27 +474,27 @@ function scheduleSave() {
 
 ## 11. 保存データの正規化
 
-LocalStorageのJSONは、直接そのまま信用せず `normalizeStore()` を通します。
+LocalStorage の JSON は、直接そのまま信用せず `normalizeStore()` を通します。
 
 主な目的は次のとおりです。
 
 - `worlds` が配列であることを確認
-- ワールドメモIDを数値へ変換
+- ワールドメモ ID を数値へ変換
 - 文字列項目を文字列へ変換
 - 不正なディメンジョンを `overworld` へ戻す
 - 座標を数値または空文字へ統一
 - 色コードを検証
-- メモを100文字へ制限
-- 現在ワールドメモIDが存在するか確認
-- 次のワールドメモIDが最大ID以下にならないよう補正
+- メモを 100 文字へ制限
+- 現在ワールドメモ ID が存在するか確認
+- 次のワールドメモ ID が最大 ID 以下にならないよう補正
 
 例えば色は次の正規表現で確認しています。
 
 ```javascript
-/^#[0-9a-f]{6}$/i
+/^#[0-9a-f]{6}$/i;
 ```
 
-これは `#73c7ff` のような6桁16進カラーだけを許可します。
+これは `#73c7ff` のような 6 桁 16 進カラーだけを許可します。
 
 正規化処理は、保存データの形式変更や手動編集に対する簡易的な防御です。
 
@@ -512,7 +512,7 @@ LocalStorageのJSONは、直接そのまま信用せず `normalizeStore()` を�
 ID 1［オーバーワールド］：サバイバル
 ```
 
-ワールド名が未入力の場合は、IDとディメンジョンだけを表示します。
+ワールド名が未入力の場合は、ID とディメンジョンだけを表示します。
 
 ## 12.2 ワールド切替
 
@@ -545,10 +545,10 @@ store.worlds.push(createWorld(id));
 store.activeWorldId = id;
 ```
 
-新しいワールドには初期値として、原点のサンプル座標が1件入ります。
+新しいワールドには初期値として、原点のサンプル座標が 1 件入ります。
 
 ```javascript
-points: [createPoint(0, true)]
+points: [createPoint(0, true)];
 ```
 
 空の状態から開始したい場合は、`createWorld()` を次のように変更します。
@@ -557,10 +557,10 @@ points: [createPoint(0, true)]
 function createWorld(id) {
   return {
     id,
-    worldName: '',
-    seedValue: '',
-    dimension: 'overworld',
-    points: []
+    worldName: "",
+    seedValue: "",
+    dimension: "overworld",
+    points: [],
   };
 }
 ```
@@ -575,7 +575,7 @@ if (!confirm(`ワールドメモID ${state.id} を削除します。よろしい
 }
 ```
 
-すべてのワールドが削除された場合は、新しい空のワールドを自動作成します。アプリ内部で「ワールドが0件」という状態を持たせないためです。
+すべてのワールドが削除された場合は、新しい空のワールドを自動作成します。アプリ内部で「ワールドが 0 件」という状態を持たせないためです。
 
 ---
 
@@ -600,9 +600,7 @@ tbodyへ追加
 行生成の中心は次の処理です。
 
 ```javascript
-const row = elements.rowTemplate.content
-  .firstElementChild
-  .cloneNode(true);
+const row = elements.rowTemplate.content.firstElementChild.cloneNode(true);
 ```
 
 `cloneNode(true)` の `true` は、子要素を含めて複製する指定です。
@@ -612,20 +610,20 @@ const row = elements.rowTemplate.content
 各行の入力欄へ `input` イベントを設定します。
 
 ```javascript
-row.querySelectorAll('input, textarea').forEach(input => {
-  input.addEventListener('input', () => {
+row.querySelectorAll("input, textarea").forEach((input) => {
+  input.addEventListener("input", () => {
     updatePointFromRow(point.id, row);
   });
 });
 ```
 
-入力されるたびに、座標IDから対象データを探し、入力欄の内容を反映します。
+入力されるたびに、座標 ID から対象データを探し、入力欄の内容を反映します。
 
 ```javascript
-const p = state.points.find(v => v.id === id);
+const p = state.points.find((v) => v.id === id);
 ```
 
-更新後は次の2処理を行います。
+更新後は次の 2 処理を行います。
 
 ```javascript
 scheduleSave();
@@ -640,21 +638,21 @@ drawMap();
 
 ```javascript
 function readNum(input) {
-  return input.value === '' ? '' : Number(input.value);
+  return input.value === "" ? "" : Number(input.value);
 }
 ```
 
-空欄を0として扱うと、未入力の座標が原点へ表示されてしまいます。空文字を明確に残すことで、未入力と0を区別しています。
+空欄を 0 として扱うと、未入力の座標が原点へ表示されてしまいます。空文字を明確に残すことで、未入力と 0 を区別しています。
 
 ## 13.3 メモ文字数
 
-HTMLの `maxlength="100"` と、JavaScriptの `slice(0, 100)` の両方で制限しています。
+HTML の `maxlength="100"` と、JavaScript の `slice(0, 100)` の両方で制限しています。
 
 ```javascript
-p.note = row.querySelector('.note-input').value.slice(0, 100);
+p.note = row.querySelector(".note-input").value.slice(0, 100);
 ```
 
-HTML制限だけでなくJavaScript側でも切り詰めることで、保存データを直接変更した場合にも100文字を超えにくくしています。
+HTML 制限だけでなく JavaScript 側でも切り詰めることで、保存データを直接変更した場合にも 100 文字を超えにくくしています。
 
 ---
 
@@ -679,10 +677,10 @@ X: 120 / Y: 64 / Z: -350
 if (!confirm(message)) return;
 ```
 
-確認された場合だけ、IDが一致する座標を配列から除外します。
+確認された場合だけ、ID が一致する座標を配列から除外します。
 
 ```javascript
-state.points = state.points.filter(p => p.id !== id);
+state.points = state.points.filter((p) => p.id !== id);
 ```
 
 その後、保存と表の再描画を行います。
@@ -690,14 +688,14 @@ state.points = state.points.filter(p => p.id !== id);
 この削除は論理削除ではなく、配列から完全に取り除く物理削除です。元に戻す機能を追加する場合は、次のような設計が必要です。
 
 - 削除前データを一時変数へ保持する
-- Undo用スタックを持つ
+- Undo 用スタックを持つ
 - `deleted` フラグを持つ論理削除へ変更する
 
 ---
 
-## 15. Canvas描画の基本
+## 15. Canvas 描画の基本
 
-XZ平面の描画は `drawMap()` が入口です。
+XZ 平面の描画は `drawMap()` が入口です。
 
 ```javascript
 function drawMap() {
@@ -729,11 +727,11 @@ X=0、Z=0の軸
 
 ---
 
-## 16. 高DPI画面への対応
+## 16. 高 DPI 画面への対応
 
-Canvasには、CSS上の表示サイズと内部描画サイズがあります。
+Canvas には、CSS 上の表示サイズと内部描画サイズがあります。
 
-Retinaディスプレイなどでは、CSS上の1pxに対して複数の物理ピクセルが割り当てられます。内部サイズをCSSサイズのままにすると、線や文字がぼやける場合があります。
+Retina ディスプレイなどでは、CSS 上の 1px に対して複数の物理ピクセルが割り当てられます。内部サイズを CSS サイズのままにすると、線や文字がぼやける場合があります。
 
 `resizeCanvas()` では `devicePixelRatio` を利用して内部解像度を調整しています。
 
@@ -744,27 +742,27 @@ canvas.height = Math.round(rect.height * dpr);
 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 ```
 
-`setTransform()` を設定した後は、描画処理ではCSSピクセル単位をそのまま使用できます。
+`setTransform()` を設定した後は、描画処理では CSS ピクセル単位をそのまま使用できます。
 
 ウィンドウサイズ変更時にも `resizeCanvas()` を呼び出します。
 
 ```javascript
-window.addEventListener('resize', resizeCanvas);
+window.addEventListener("resize", resizeCanvas);
 ```
 
 ---
 
 ## 17. ワールド座標と画面座標の変換
 
-Canvas描画で最も重要な処理です。
+Canvas 描画で最も重要な処理です。
 
-Minecraft座標 `(x, z)` をCanvas座標 `(screenX, screenY)` へ変換します。
+Minecraft 座標 `(x, z)` を Canvas 座標 `(screenX, screenY)` へ変換します。
 
 ```javascript
 function worldToScreen(x, z, width, height) {
   return {
     x: width / 2 + (x - view.centerX) * view.pixelsPerBlock,
-    y: height / 2 + (z - view.centerZ) * view.pixelsPerBlock
+    y: height / 2 + (z - view.centerZ) * view.pixelsPerBlock,
   };
 }
 ```
@@ -776,21 +774,19 @@ function worldToScreen(x, z, width, height) {
 画面Y = 画面中央Y + (Minecraft Z - 表示中央Z) × 1ブロックのpx数
 ```
 
-画面Yは下方向が正なので、MinecraftのZ正方向も画面下方向になります。
+画面 Y は下方向が正なので、Minecraft の Z 正方向も画面下方向になります。
 
 これがマップ左側の `↓Z` 表示と対応しています。
 
 ### 17.1 逆変換
 
-マウス位置をMinecraft座標へ戻す処理が `screenToWorld()` です。
+マウス位置を Minecraft 座標へ戻す処理が `screenToWorld()` です。
 
 ```javascript
 function screenToWorld(x, y) {
   return {
-    x: view.centerX
-      + (x - canvasWidth / 2) / view.pixelsPerBlock,
-    z: view.centerZ
-      + (y - canvasHeight / 2) / view.pixelsPerBlock
+    x: view.centerX + (x - canvasWidth / 2) / view.pixelsPerBlock,
+    z: view.centerZ + (y - canvasHeight / 2) / view.pixelsPerBlock,
   };
 }
 ```
@@ -807,39 +803,37 @@ function screenToWorld(x, y) {
 function chooseGridStep(ppb) {
   const raw = 70 / ppb;
   const steps = [
-    1, 2, 5, 10, 20, 50,
-    100, 200, 500, 1000,
-    2000, 5000, 10000,
-    20000, 50000, 100000
+    1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000,
+    100000,
   ];
 
-  return steps.find(step => step >= raw) || 100000;
+  return steps.find((step) => step >= raw) || 100000;
 }
 ```
 
 `ppb` は `pixelsPerBlock` です。
 
-目標として、補助線同士が画面上で約70px以上離れるようにしています。
+目標として、補助線同士が画面上で約 70px 以上離れるようにしています。
 
-例えば、1ブロックが1pxで表示されている場合は次の計算です。
+例えば、1 ブロックが 1px で表示されている場合は次の計算です。
 
 ```text
 raw = 70 / 1 = 70ブロック
 ```
 
-候補のうち70以上で最初の値は100なので、100ブロック間隔になります。
+候補のうち 70 以上で最初の値は 100 なので、100 ブロック間隔になります。
 
 補助線間隔の候補を変更したい場合は `steps` を編集します。
 
 ### 18.1 主線
 
-通常線の5本ごとに主線を描きます。
+通常線の 5 本ごとに主線を描きます。
 
 ```javascript
 const major = step * 5;
 ```
 
-主線にはXまたはZの座標ラベルも表示します。
+主線には X または Z の座標ラベルも表示します。
 
 ### 18.2 線の視認性
 
@@ -852,7 +846,7 @@ ctx.globalAlpha = major ? 0.68 : 0.42;
 
 補助線をさらに目立たせたい場合は、主に次を変更します。
 
-- CSSの `--grid`
+- CSS の `--grid`
 - `ctx.globalAlpha`
 - `ctx.lineWidth`
 
@@ -860,7 +854,7 @@ ctx.globalAlpha = major ? 0.68 : 0.42;
 
 ## 19. 原点と軸の描画
 
-`drawAxes()` では、X=0とZ=0の位置をアクセント色で描画します。
+`drawAxes()` では、X=0 と Z=0 の位置をアクセント色で描画します。
 
 ```text
 縦線: X = 0
@@ -880,25 +874,27 @@ ctx.globalAlpha = major ? 0.68 : 0.42;
 const valid = state.points.filter(isPlottable);
 ```
 
-描画条件はXとZが入力済みで数値として扱えることです。
+描画条件は X と Z が入力済みで数値として扱えることです。
 
 ```javascript
 function isPlottable(point) {
-  return point.x !== ''
-    && point.z !== ''
-    && Number.isFinite(Number(point.x))
-    && Number.isFinite(Number(point.z));
+  return (
+    point.x !== "" &&
+    point.z !== "" &&
+    Number.isFinite(Number(point.x)) &&
+    Number.isFinite(Number(point.z))
+  );
 }
 ```
 
-Y座標は高さ情報なので、XZ平面へのプロット条件には使用しません。
+Y 座標は高さ情報なので、XZ 平面へのプロット条件には使用しません。
 
 マーカーは次の順で描画します。
 
 1. 半透明の影
 2. 選択色の円
 3. 文字色の外枠
-4. 座標件数が20件以下なら名前ラベル
+4. 座標件数が 20 件以下なら名前ラベル
 
 件数が多い場合に名前を非表示にしているのは、ラベル同士の重なりを抑えるためです。
 
@@ -908,13 +904,13 @@ if (valid.length <= 20 && point.name) {
 }
 ```
 
-この20件という閾値は自由に変更できます。
+この 20 件という閾値は自由に変更できます。
 
 ---
 
 ## 21. マウスオーバー判定
 
-Canvas内の円はHTML要素ではないため、通常の `mouseover` イベントをマーカー単位で設定できません。
+Canvas 内の円は HTML 要素ではないため、通常の `mouseover` イベントをマーカー単位で設定できません。
 
 そのため、描画時にマーカーの画面座標を `renderedMarkers` へ保存します。
 
@@ -923,33 +919,33 @@ renderedMarkers.push({
   point,
   x: position.x,
   y: position.y,
-  radius: radius + 7
+  radius: radius + 7,
 });
 ```
 
 マウス移動時に、マウス座標と各マーカー中心の距離を計算します。
 
 ```javascript
-Math.hypot(marker.x - mouseX, marker.y - mouseY)
+Math.hypot(marker.x - mouseX, marker.y - mouseY);
 ```
 
 距離が判定半径以下なら、そのマーカーにマウスが重なっていると判断します。
 
 ```javascript
-const marker = renderedMarkers.find(value =>
-  Math.hypot(value.x - x, value.y - y) <= value.radius
+const marker = renderedMarkers.find(
+  (value) => Math.hypot(value.x - x, value.y - y) <= value.radius
 );
 ```
 
-見つかった場合は、HTMLのツールチップへ名前、XYZ、メモを設定します。
+見つかった場合は、HTML のツールチップへ名前、XYZ、メモを設定します。
 
-メモや名前には `escapeHtml()` を通し、HTMLとして解釈されないようにしています。
+メモや名前には `escapeHtml()` を通し、HTML として解釈されないようにしています。
 
 ```javascript
-escapeHtml(point.note)
+escapeHtml(point.note);
 ```
 
-これは、入力欄へ `<script>` などが入った場合に、ツールチップ内でHTMLとして実行されることを防ぐ基本的な対策です。
+これは、入力欄へ `<script>` などが入った場合に、ツールチップ内で HTML として実行されることを防ぐ基本的な対策です。
 
 ---
 
@@ -993,10 +989,10 @@ view.centerZ += before.z - after.z;
 ### 22.1 ズーム範囲
 
 ```javascript
-clamp(value, 0.0008, 8)
+clamp(value, 0.0008, 8);
 ```
 
-1ブロックあたり0.0008pxから8pxまでに制限しています。
+1 ブロックあたり 0.0008px から 8px までに制限しています。
 
 極端な拡大縮小による計算不安定や描画不能を避けるための制限です。
 
@@ -1018,26 +1014,25 @@ clamp(value, 0.0008, 8)
 ドラッグ中は、開始位置からのマウス移動量をブロック数へ換算します。
 
 ```javascript
-view.centerX = startCenterX
-  - (currentMouseX - startMouseX) / pixelsPerBlock;
+view.centerX = startCenterX - (currentMouseX - startMouseX) / pixelsPerBlock;
 ```
 
 画面を右へドラッグした場合、地図の中心座標は左側へ移動します。そのため計算では移動量を減算しています。
 
-Pointer Eventsを使っているため、マウスだけでなくタッチ操作にも対応しやすい実装です。
+Pointer Events を使っているため、マウスだけでなくタッチ操作にも対応しやすい実装です。
 
 ---
 
 ## 24. 全体表示
 
-`fitAllPoints()` は、登録座標全体がCanvas内へ収まる倍率と中心を計算します。
+`fitAllPoints()` は、登録座標全体が Canvas 内へ収まる倍率と中心を計算します。
 
 処理は次のとおりです。
 
 1. 描画可能な座標だけ抽出
-2. XとZの最小値・最大値を取得
+2. X と Z の最小値・最大値を取得
 3. 中央値を表示中心へ設定
-4. X方向とZ方向の両方が収まる倍率を計算
+4. X 方向と Z 方向の両方が収まる倍率を計算
 5. 小さい方の倍率を採用
 
 ```javascript
@@ -1055,16 +1050,16 @@ Z方向倍率 = 利用可能な画面高さ ÷ Z座標範囲
 両方が収まるよう、小さい方を採用します。
 
 ```javascript
-Math.min(xScale, zScale)
+Math.min(xScale, zScale);
 ```
 
-座標が1点だけの場合は範囲が0になるため、前後100ブロックを仮の範囲として追加します。
+座標が 1 点だけの場合は範囲が 0 になるため、前後 100 ブロックを仮の範囲として追加します。
 
 ---
 
-## 25. CSV出力
+## 25. CSV 出力
 
-CSV出力は `exportCsv()` で行います。
+CSV 出力は `exportCsv()` で行います。
 
 ### 25.1 出力項目
 
@@ -1074,15 +1069,15 @@ world_memo_id,world_name,seed,dimension,name,x,y,z,color,note
 
 現在選択しているワールドだけを出力します。
 
-### 25.2 CSVエスケープ
+### 25.2 CSV エスケープ
 
-値に次の文字が含まれる場合は、CSV規則に従ってダブルクォートで囲みます。
+値に次の文字が含まれる場合は、CSV 規則に従ってダブルクォートで囲みます。
 
 - カンマ
 - ダブルクォート
 - 改行
 
-内部のダブルクォートは2つへ置換します。
+内部のダブルクォートは 2 つへ置換します。
 
 ```javascript
 "村,拠点"     → ""村,拠点""
@@ -1093,34 +1088,34 @@ world_memo_id,world_name,seed,dimension,name,x,y,z,color,note
 
 ### 25.3 UTF-8 BOM
 
-CSVの先頭へBOMを付けています。
+CSV の先頭へ BOM を付けています。
 
 ```javascript
 const csv = '\uFEFF' + ...;
 ```
 
-日本語を含むCSVをWindows版Excelで開いた際の文字化けを起こしにくくするためです。
+日本語を含む CSV を Windows 版 Excel で開いた際の文字化けを起こしにくくするためです。
 
 ### 25.4 ダウンロード
 
-CSV文字列から `Blob` を作り、一時URLを生成します。
+CSV 文字列から `Blob` を作り、一時 URL を生成します。
 
 ```javascript
 const blob = new Blob([csv], {
-  type: 'text/csv;charset=utf-8'
+  type: "text/csv;charset=utf-8",
 });
 
 const url = URL.createObjectURL(blob);
 ```
 
-一時的な `<a>` 要素へ `download` 属性を付け、JavaScriptからクリックします。
+一時的な `<a>` 要素へ `download` 属性を付け、JavaScript からクリックします。
 
 ```javascript
 anchor.download = filename;
 anchor.click();
 ```
 
-処理後は一時URLを解放します。
+処理後は一時 URL を解放します。
 
 ```javascript
 URL.revokeObjectURL(url);
@@ -1134,10 +1129,9 @@ minecraft_coordinate_map_memo_yyyymmdd_hhmmss_worldmemoid1.csv
 
 日時を秒まで含めるため、通常は出力ごとに異なる名前になります。
 
+### 25.6 CSV インポート
 
-### 25.6 CSVインポート
-
-CSVインポートは `importCsv()` から始まります。
+CSV インポートは `importCsv()` から始まります。
 
 ```text
 ファイル選択
@@ -1153,27 +1147,27 @@ seed + dimension が一致する既存ワールドメモを検索
 保存、画面再描画、全体表示
 ```
 
-CSVの解析は `parseCsvRecords()` で行います。カンマ区切りだけでなく、ダブルクォートで囲まれた値、値内のカンマ、改行、二重化されたダブルクォートを扱えるようにしています。
+CSV の解析は `parseCsvRecords()` で行います。カンマ区切りだけでなく、ダブルクォートで囲まれた値、値内のカンマ、改行、二重化されたダブルクォートを扱えるようにしています。
 
 ### 25.7 インポート時のワールド判定
 
-既存ワールドメモへ追記するかどうかは、CSV内の `seed` と `dimension` を使って判定します。
+既存ワールドメモへ追記するかどうかは、CSV 内の `seed` と `dimension` を使って判定します。
 
 ```javascript
-String(w.seedValue || '').trim() === importedSeed &&
-normalizeDimension(w.dimension) === importedDimension
+String(w.seedValue || "").trim() === importedSeed &&
+  normalizeDimension(w.dimension) === importedDimension;
 ```
 
-Minecraftでは同じシード値でも、オーバーワールド、ネザー、エンドではメモしたい座標の意味が異なります。そのため、シード値だけではなくディメンジョンも一致した場合だけ、既存ワールドメモ候補として扱います。
+Minecraft では同じシード値でも、オーバーワールド、ネザー、エンドではメモしたい座標の意味が異なります。そのため、シード値だけではなくディメンジョンも一致した場合だけ、既存ワールドメモ候補として扱います。
 
 同じシード値・同じディメンジョンの候補がある場合は、確認ダイアログで次のどちらかを選びます。
 
 - 既存ワールドメモへ座標を追記
 - 新規ワールドメモとして追加
 
-候補が複数ある場合は、確認ダイアログ内のプルダウンで追記先のワールドメモを選択します。既存ワールドメモへ追記する場合も、CSV内の `world_memo_id` はそのまま使わず、座標IDは新しく採番します。
+候補が複数ある場合は、確認ダイアログ内のプルダウンで追記先のワールドメモを選択します。既存ワールドメモへ追記する場合も、CSV 内の `world_memo_id` はそのまま使わず、座標 ID は新しく採番します。
 
-シード値が空のCSVは、既存ワールドメモ候補の自動判定を行わず、新規ワールドメモとして追加します。
+シード値が空の CSV は、既存ワールドメモ候補の自動判定を行わず、新規ワールドメモとして追加します。
 
 ---
 
@@ -1191,43 +1185,43 @@ store.theme = elements.themeSelect.value;
 elements.body.dataset.theme = store.theme;
 ```
 
-CSS側で次のセレクタが有効になります。
+CSS 側で次のセレクタが有効になります。
 
 ```css
 body[data-theme="pastel"]
 ```
 
-CanvasはCSSの色を自動では利用できないため、描画時に `getComputedStyle()` でCSS変数を読み取ります。
+Canvas は CSS の色を自動では利用できないため、描画時に `getComputedStyle()` で CSS 変数を読み取ります。
 
 ```javascript
 const css = getComputedStyle(document.body);
-const canvasColor = css.getPropertyValue('--canvas').trim();
+const canvasColor = css.getPropertyValue("--canvas").trim();
 ```
 
-テーマ切替後に `drawMap()` を呼び直すことで、Canvas内の背景、補助線、文字も新テーマへ更新されます。
+テーマ切替後に `drawMap()` を呼び直すことで、Canvas 内の背景、補助線、文字も新テーマへ更新されます。
 
 ---
 
 ## 27. 主なイベントと呼び出し先
 
-| 操作 | イベント | 主な関数 |
-| --- | --- | --- |
-| ワールド切替 | `change` | `switchWorld()` |
-| 新規ワールドメモ | `click` | `createNewWorld()` |
-| ワールドメモ削除 | `click` | `deleteCurrentWorld()` |
-| ワールド名入力 | `input` | データ更新、`scheduleSave()` |
-| ディメンジョン変更 | `change` | データ更新、`renderWorldSelect()` |
-| テーマ変更 | `change` | `applyTheme()`、`drawMap()` |
-| 行追加 | `click` | `addRow()` |
-| 座標入力 | `input` | `updatePointFromRow()` |
-| 行削除 | `click` | `deleteRow()` |
-| CSV出力 | `click` | `exportCsv()` |
-| 全データ削除 | `click` | `deleteAllData()` |
-| ホイール | `wheel` | `onWheel()`、`zoomAt()` |
-| ドラッグ開始 | `pointerdown` | `onPointerDown()` |
-| ドラッグ移動 | `pointermove` | `onPointerMove()` |
-| マーカー確認 | `pointermove` | `onCanvasHover()` |
-| 画面サイズ変更 | `resize` | `resizeCanvas()` |
+| 操作               | イベント      | 主な関数                          |
+| ------------------ | ------------- | --------------------------------- |
+| ワールド切替       | `change`      | `switchWorld()`                   |
+| 新規ワールドメモ   | `click`       | `createNewWorld()`                |
+| ワールドメモ削除   | `click`       | `deleteCurrentWorld()`            |
+| ワールド名入力     | `input`       | データ更新、`scheduleSave()`      |
+| ディメンジョン変更 | `change`      | データ更新、`renderWorldSelect()` |
+| テーマ変更         | `change`      | `applyTheme()`、`drawMap()`       |
+| 行追加             | `click`       | `addRow()`                        |
+| 座標入力           | `input`       | `updatePointFromRow()`            |
+| 行削除             | `click`       | `deleteRow()`                     |
+| CSV 出力           | `click`       | `exportCsv()`                     |
+| 全データ削除       | `click`       | `deleteAllData()`                 |
+| ホイール           | `wheel`       | `onWheel()`、`zoomAt()`           |
+| ドラッグ開始       | `pointerdown` | `onPointerDown()`                 |
+| ドラッグ移動       | `pointermove` | `onPointerMove()`                 |
+| マーカー確認       | `pointermove` | `onCanvasHover()`                 |
+| 画面サイズ変更     | `resize`      | `resizeCanvas()`                  |
 
 ---
 
@@ -1242,7 +1236,7 @@ const canvasColor = css.getPropertyValue('--canvas').trim();
 `createPoint()` へ項目を追加します。
 
 ```javascript
-category: 'other'
+category: "other";
 ```
 
 ### 2. 保存データ正規化
@@ -1250,10 +1244,10 @@ category: 'other'
 `normalizePoints()` へ追加します。
 
 ```javascript
-category: String(point.category ?? 'other')
+category: String(point.category ?? "other");
 ```
 
-### 3. HTMLテンプレート
+### 3. HTML テンプレート
 
 `rowTemplate` へ `<select>` を追加します。
 
@@ -1269,7 +1263,7 @@ category: String(point.category ?? 'other')
 
 ヘッダと各行へ `category` を追加します。
 
-このように、データ項目を増やす改修では「生成・正規化・画面・更新・出力」の5か所以上を確認する必要があります。
+このように、データ項目を増やす改修では「生成・正規化・画面・更新・出力」の 5 か所以上を確認する必要があります。
 
 ## 28.2 マーカー形状を変更する
 
@@ -1305,44 +1299,44 @@ ctx.fillRect(pos.x - 6, pos.y - 6, 12, 12);
 - ズーム・ドラッグ後に `state.view` を更新
 - 保存処理を呼ぶ
 
-ただし、ドラッグ中に毎回LocalStorageへ保存すると書込み回数が増えるため、ドラッグ終了時だけ保存する設計が適しています。
+ただし、ドラッグ中に毎回 LocalStorage へ保存すると書込み回数が増えるため、ドラッグ終了時だけ保存する設計が適しています。
 
 ## 28.4 ネザー座標換算を追加する
 
-オーバーワールドとネザーのX/Z換算を表示する場合、一般的には次の計算を使用します。
+オーバーワールドとネザーの X/Z 換算を表示する場合、一般的には次の計算を使用します。
 
 ```text
 オーバーワールド → ネザー: XとZを8で割る
 ネザー → オーバーワールド: XとZを8倍する
 ```
 
-Y座標は換算対象にしません。
+Y 座標は換算対象にしません。
 
 実装例としては、座標一覧へ換算結果列を追加する方法と、マーカーのツールチップへ表示する方法があります。
 
 本アプリではワールドごとにディメンジョンを持っているため、`state.dimension` で処理を分岐できます。
 
-## 28.5 JSONバックアップを追加する
+## 28.5 JSON バックアップを追加する
 
-CSVは表形式で扱いやすい一方、複数ワールドを完全復元する用途には向きません。
+CSV は表形式で扱いやすい一方、複数ワールドを完全復元する用途には向きません。
 
-完全バックアップ機能を追加する場合は、`store` 全体をJSONとして出力します。
+完全バックアップ機能を追加する場合は、`store` 全体を JSON として出力します。
 
 ```javascript
 const json = JSON.stringify(store, null, 2);
 ```
 
-復元ではファイル入力欄からJSONを読み、`normalizeStore()` を通してから保存すると安全です。
+復元ではファイル入力欄から JSON を読み、`normalizeStore()` を通してから保存すると安全です。
 
 ---
 
 ## 29. 改修時に注意する整合性
 
-## 29.1 HTMLのIDとJavaScript
+## 29.1 HTML の ID と JavaScript
 
-JavaScriptは `getElementById()` で要素を取得しています。
+JavaScript は `getElementById()` で要素を取得しています。
 
-HTML側のIDを変更した場合、JavaScript側で取得できず、`null` に対してイベント登録しようとしてエラーになる可能性があります。
+HTML 側の ID を変更した場合、JavaScript 側で取得できず、`null` に対してイベント登録しようとしてエラーになる可能性があります。
 
 ## 29.2 データ項目の追加漏れ
 
@@ -1359,17 +1353,17 @@ HTML側のIDを変更した場合、JavaScript側で取得できず、`null` に
 
 - `createWorld()`
 - `normalizeStore()`
-- HTML入力欄
+- HTML 入力欄
 - `elements`
 - `bindEvents()`
 - `loadWorldIntoForm()`
 - `exportCsv()`
 
-## 29.3 CanvasのCSSサイズと内部サイズ
+## 29.3 Canvas の CSS サイズと内部サイズ
 
-CSSでCanvas高さを変更した場合も、`resizeCanvas()` が呼ばれれば内部サイズは追随します。
+CSS で Canvas 高さを変更した場合も、`resizeCanvas()` が呼ばれれば内部サイズは追随します。
 
-ただし、JavaScriptから要素サイズを変更した直後は、必要に応じて `resizeCanvas()` を明示的に呼んでください。
+ただし、JavaScript から要素サイズを変更した直後は、必要に応じて `resizeCanvas()` を明示的に呼んでください。
 
 ## 29.4 `innerHTML` と入力値
 
@@ -1377,17 +1371,17 @@ CSSでCanvas高さを変更した場合も、`resizeCanvas()` が呼ばれれば
 
 安全性をさらに高めたい場合は、ツールチップ内の要素を `createElement()` と `textContent` で組み立てる方法があります。
 
-## 29.5 LocalStorageの容量
+## 29.5 LocalStorage の容量
 
-LocalStorage容量はブラウザごとに異なりますが、一般的なテキストデータを数百件、数千件保存する程度なら大きな問題になりにくい構成です。
+LocalStorage 容量はブラウザごとに異なりますが、一般的なテキストデータを数百件、数千件保存する程度なら大きな問題になりにくい構成です。
 
 ただし、次のような拡張では容量に注意が必要です。
 
-- 画像をBase64で保存する
+- 画像を Base64 で保存する
 - 非常に長いメモを大量保存する
 - 数万件の座標を保存する
 
-大規模化する場合はIndexedDBの利用を検討します。
+大規模化する場合は IndexedDB の利用を検討します。
 
 ---
 
@@ -1397,8 +1391,8 @@ LocalStorage容量はブラウザごとに異なりますが、一般的なテ�
 
 ### ワールド管理
 
-- 初回起動時にワールドメモID 1が作成される
-- 新規ワールドメモのIDが連番になる
+- 初回起動時にワールドメモ ID 1 が作成される
+- 新規ワールドメモの ID が連番になる
 - ワールドを切り替えると入力内容が切り替わる
 - ワールド名変更が選択肢へ反映される
 - ディメンジョン変更が選択肢へ反映される
@@ -1409,22 +1403,22 @@ LocalStorage容量はブラウザごとに異なりますが、一般的なテ�
 
 - 行追加後に入力できる
 - XYZ、色、メモが保存される
-- XまたはZが空欄ならマーカー表示されない
-- X=0、Z=0は正しく原点へ表示される
-- メモは100文字を超えない
+- X または Z が空欄ならマーカー表示されない
+- X=0、Z=0 は正しく原点へ表示される
+- メモは 100 文字を超えない
 - 行削除確認でキャンセルした場合、データが残る
 - 削除確認後だけ行が消える
 
 ### マップ
 
 - 入力変更が即座に反映される
-- X正方向が右、Z正方向が下になる
+- X 正方向が右、Z 正方向が下になる
 - マウスホイールで拡大縮小できる
 - マウス位置を基準にズームする
 - ドラッグで表示位置を変更できる
 - 全体表示ですべての点が収まる
 - 原点へボタンで原点が中央になる
-- テーマ変更でCanvas色も変わる
+- テーマ変更で Canvas 色も変わる
 - マーカーのツールチップが表示される
 
 ### 保存
@@ -1437,10 +1431,10 @@ LocalStorage容量はブラウザごとに異なりますが、一般的なテ�
 ### CSV
 
 - 現在ワールドだけが出力される
-- ファイル名へ日時とワールドメモIDが `worldmemoid1` の形式で入る
+- ファイル名へ日時とワールドメモ ID が `worldmemoid1` の形式で入る
 - 日本語が文字化けしない
 - カンマやダブルクォートを含むメモが崩れない
-- 座標0が空欄にならない
+- 座標 0 が空欄にならない
 
 ---
 
@@ -1450,7 +1444,7 @@ LocalStorage容量はブラウザごとに異なりますが、一般的なテ�
 
 ### Console
 
-JavaScriptエラーや警告を確認します。
+JavaScript エラーや警告を確認します。
 
 ```text
 F12
@@ -1459,7 +1453,7 @@ F12
 
 ### LocalStorage
 
-保存JSONを確認できます。
+保存 JSON を確認できます。
 
 ```text
 F12
@@ -1476,7 +1470,7 @@ minecraft-coordinate-map-memo-v1
 
 ### 一時的なデータ確認
 
-即時実行関数内の `store` はConsoleから直接参照できません。
+即時実行関数内の `store` は Console から直接参照できません。
 
 デバッグ中だけ確認したい場合は、初期化前後へ次を追加できます。
 
@@ -1484,7 +1478,7 @@ minecraft-coordinate-map-memo-v1
 window.debugStore = store;
 ```
 
-ただし、公開状態のままにするとConsoleからデータを変更できるため、確認後は削除してください。
+ただし、公開状態のままにすると Console からデータを変更できるため、確認後は削除してください。
 
 ---
 
@@ -1494,21 +1488,21 @@ window.debugStore = store;
 
 - サーバ不要
 - 外部ライブラリ不要
-- 1フォルダで完結
+- 1 フォルダで完結
 - データ構造が単純
-- Canvas座標変換を学習しやすい
+- Canvas 座標変換を学習しやすい
 - ワールド単位の状態分離が明確
-- UI入力から保存、描画まで追いやすい
+- UI 入力から保存、描画まで追いやすい
 
 ### 制約
 
-- ブラウザやPCをまたいだ自動同期はない
-- LocalStorage削除でデータも消える
-- CSVインポートは、このアプリで出力したCSV形式を前提としている
+- ブラウザや PC をまたいだ自動同期はない
+- LocalStorage 削除でデータも消える
+- CSV インポートは、このアプリで出力した CSV 形式を前提としている
 - 画像地図や地形情報は表示しない
 - マーカー名の重なり回避は簡易的
 - 大量座標向けの描画最適化は行っていない
-- Undo機能はない
+- Undo 機能はない
 - マップ表示位置は再読込後に保持しない
 
 これらは用途を「探索済み座標の簡易メモと位置関係確認」に絞った結果です。
@@ -1524,19 +1518,19 @@ window.debugStore = store;
 - カテゴリ追加
 - 座標検索
 - 表の並び替え
-- JSONバックアップ
+- JSON バックアップ
 - ネザー座標換算
 - マーカー表示切替
 
-一方、次のような規模へ拡張する場合は、JavaScriptを複数ファイルへ分割することを検討します。
+一方、次のような規模へ拡張する場合は、JavaScript を複数ファイルへ分割することを検討します。
 
 - 複数のマップレイヤー
 - 数千件以上の座標
-- JSONバックアップ/復元
+- JSON バックアップ/復元
 - Undo/Redo
 - 複雑な絞り込み
 - 画像やアイコン管理
-- IndexedDB利用
+- IndexedDB 利用
 
 分割例は次のとおりです。
 
@@ -1550,17 +1544,17 @@ js/
 └─ csv-exporter.js
 ```
 
-現状の規模では、1つの `script.js` にまとまっている利点の方が大きく、学習や配布もしやすい構成です。
+現状の規模では、1 つの `script.js` にまとまっている利点の方が大きく、学習や配布もしやすい構成です。
 
 ---
 
 ## 34. まとめ
 
-本アプリの中心は、次の3点です。
+本アプリの中心は、次の 3 点です。
 
 1. `store` に複数ワールドメモと座標を保持する
-2. 入力変更をLocalStorageへ自動保存する
-3. MinecraftのXZ座標をCanvas座標へ変換して描画する
+2. 入力変更を LocalStorage へ自動保存する
+3. Minecraft の XZ 座標を Canvas 座標へ変換して描画する
 
 特に独自改修では、次の対応関係を意識すると理解しやすくなります。
 
@@ -1574,11 +1568,151 @@ LocalStorage
 CanvasとCSV
 ```
 
-新しい項目を追加する場合は、データ生成、正規化、HTML表示、入力反映、保存、CSV出力まで一連で確認してください。
+新しい項目を追加する場合は、データ生成、正規化、HTML 表示、入力反映、保存、CSV 出力まで一連で確認してください。
 
 マップ機能を変更する場合は、`view`、`worldToScreen()`、`screenToWorld()`、`drawMap()`、`fitAllPoints()` の関係を追うことが重要です。
-
 
 ## 補助線ごとの座標ラベル
 
 `drawGrid()` では拡大率から補助線間隔を決定し、画面上で文字が詰まりすぎない間隔であれば、細い補助線にも `X 100`、`Z 100` のような座標ラベルを薄く描画します。スマートフォンで太い補助線が見えない場面でも、現在位置の目安を確認しやすくするためです。
+
+---
+
+# 追加実装メモ：PWA 対応とピンチズーム
+
+## PWA 化で追加したファイル
+
+今回の PWA 対応では、既存の HTML/CSS/JavaScript 構成を維持したまま、次のファイルを追加しています。
+
+```text
+manifest.webmanifest
+service-worker.js
+icons/icon-192.png
+icons/icon-512.png
+```
+
+`manifest.webmanifest` は、アプリ名、短いアプリ名、開始 URL、表示モード、テーマ色、アイコンをブラウザに伝えるための設定ファイルです。
+
+`service-worker.js` は、主要ファイルをキャッシュし、GitHub Pages など HTTPS で公開した後にオフラインでも起動しやすくするための処理です。
+
+## index.html 側の変更
+
+`index.html` の `<head>` に、次のような PWA 関連の指定を追加しています。
+
+```html
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png" />
+<link rel="apple-touch-icon" href="icons/icon-192.png" />
+<meta name="theme-color" content="#0e1418" id="themeColorMeta" />
+```
+
+`themeColorMeta` は、テーマ切替時に JavaScript から `content` を更新するために ID を付けています。
+
+## テーマ色と画面上部色
+
+`script.js` では、次の定数を追加しています。
+
+```javascript
+const THEME_COLORS = { dark: "#0e1418", pastel: "#eef3ed" };
+```
+
+`applyTheme()` の中で、`body` の `data-theme` だけでなく、`<meta name="theme-color">` も更新します。
+
+```javascript
+document
+  .querySelector("#themeColorMeta")
+  ?.setAttribute("content", THEME_COLORS[store.theme] || THEME_COLORS.dark);
+```
+
+これにより、対応ブラウザではアドレスバーやステータスバーなど、ブラウザ側の UI 色も選択テーマに近づきます。
+
+## Service Worker 登録
+
+`script.js` の初期化処理で `registerServiceWorker()` を呼び出しています。
+
+```javascript
+function registerServiceWorker() {
+  if (!("serviceWorker" in navigator) || location.protocol === "file:") return;
+  window.addEventListener("load", () => {
+    navigator.serviceWorker
+      .register("./service-worker.js")
+      .catch((error) =>
+        console.warn("Service Workerを登録できませんでした。", error)
+      );
+  });
+}
+```
+
+`file://` で直接開いた場合は Service Worker を登録しません。GitHub Pages など HTTPS で公開した時に登録されます。
+
+## ピンチイン・ピンチアウトの考え方
+
+PC のホイールズームは従来通り `wheel` イベントで処理しています。
+
+スマホやタブレットでは、Pointer Events で複数の指を管理しています。
+
+```javascript
+const activePointers = new Map();
+let pinchStart = null;
+```
+
+指が 2 本になった時点で、次の値を記録します。
+
+- 2 本指の距離
+- その時点の拡大率 `pixelsPerBlock`
+- 2 本指の中点が指していたワールド座標
+
+ピンチ中は、現在の 2 本指の距離を開始時の距離と比較し、拡大率を更新します。
+
+```javascript
+const factor = distance(pts[0], pts[1]) / pinchStart.distance;
+view.pixelsPerBlock = clamp(pinchStart.pixelsPerBlock * factor, 0.0008, 8);
+```
+
+さらに、2 本指の中点が指していたワールド座標が、ズーム後も同じ位置に残るように `centerX` と `centerZ` を補正します。
+
+```javascript
+view.centerX =
+  pinchStart.midpointWorld.x -
+  (mid.x - elements.canvas.clientWidth / 2) / view.pixelsPerBlock;
+view.centerZ =
+  pinchStart.midpointWorld.z -
+  (mid.y - elements.canvas.clientHeight / 2) / view.pixelsPerBlock;
+```
+
+この補正により、単に画面中央へズームするのではなく、指でつまんでいる場所を基準に拡大縮小できます。
+
+## touch-action
+
+CSS では `.canvas-wrap` に次の指定があります。
+
+```css
+.canvas-wrap {
+  touch-action: none;
+}
+```
+
+これにより、地図上でのピンチやドラッグ操作をブラウザのページスクロールではなく、アプリ側の地図操作として扱いやすくしています。
+
+## GitHub Pages での確認ポイント
+
+PWA と Service Worker は、通常のローカルファイル直接起動では完全には確認できません。
+
+GitHub Pages へ配置した後、次を確認します。
+
+1. 初回アクセスで画面が通常表示される。
+2. ブラウザのメニューに「ホーム画面に追加」または「インストール」が表示される。
+3. ホーム画面から起動した時、アプリ風に表示される。
+4. ダーク/パステル切替時、対応環境で画面上部色が変わる。
+5. 一度表示した後、機内モードで再度開ける。
+6. 地図上で 2 本指ピンチイン・ピンチアウトができる。
+
+## キャッシュ更新時の注意
+
+`service-worker.js` の `CACHE_NAME` を変更すると、次回アクセス時に新しいキャッシュへ切り替わります。
+
+```javascript
+const CACHE_NAME = "minecraft-coordinate-map-memo-pwa-v1";
+```
+
+大きな改版を行った場合は、`pwa-v2` のように値を変えると、古いキャッシュを削除して新しいファイルを読み込みやすくなります。

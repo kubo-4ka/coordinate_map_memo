@@ -434,3 +434,11 @@ td textarea {
     width: 100%;
   }
 }
+@supports (padding: max(0px)) {
+  .app-header {
+    padding-top: max(2.2rem, calc(1.2rem + env(safe-area-inset-top)));
+  }
+  .layout {
+    padding-bottom: max(3rem, calc(2rem + env(safe-area-inset-bottom)));
+  }
+}
