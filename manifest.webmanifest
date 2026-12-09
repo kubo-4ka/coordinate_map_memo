@@ -2,6 +2,7 @@
   "name": "Minecraft 座標マップメモ",
   "short_name": "MC座標メモ",
   "description": "探索した場所をメモしておき、XZ平面で大まかな位置関係を確認する補助ツールです。",
+  "id": "/coordinate_map_memo/index.html",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
